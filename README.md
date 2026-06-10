@@ -1,135 +1,243 @@
-# 開發者文件
+# TV 定制版
 
-基於 [CatVod](https://github.com/CatVodTVOfficial/CatVodTVJarLoader) 的開源 Android 影音應用程式，同時支援 **Android TV 大螢幕**與**手機**兩種使用情境，並且透過外部配置靈活擴展內容。
+基于 FongMi TV 的 Android 影音应用，提供电视端（Leanback）和手机端（Mobile）两套界面，支持点播、直播以及外部配置。
 
-[討論群組](https://t.me/fongmi_official) | [發布頻道](https://t.me/fongmi_release)
+## 定制内容
 
-[![Star History Chart](https://api.star-history.com/svg?repos=FongMi/TV&type=Date)](https://www.star-history.com/#FongMi/TV&Date)
+- 取消应用启动时的自动更新检测。
+- 首页根据配置动态显示入口：
+  - 未配置点播：显示“直播、设置”。
+  - 已配置点播：显示“点播、直播、设置”。
+- 设置页增加“启动时进入直播”选项。
+- 该选项首次安装默认开启，之后会记住用户选择。
+- 启动直播状态采用与“无痕模式”一致的“开/关”文字显示。
+- 预设直播配置；该地址也可以手动填写到点播配置：
 
----
-
-## 目錄
-
-- [專案架構](#專案架構)
-- [播放器](#播放器)
-- [點播功能](#點播功能)
-- [直播功能](#直播功能)
-- [爬蟲引擎](#爬蟲引擎)
-- [網路功能](#網路功能)
-- [DLNA 投放](#dlna-投放)
-- [遠端控制](#遠端控制)
-- [配置說明](#配置說明)
-- [延伸閱讀](#延伸閱讀)
-
----
-
-## 專案架構
-
-| 項目      | 值                             |
-|---------|-------------------------------|
-| package | `com.fongmi.android.tv`       |
-| minSdk  | 24（Android 7.0 Nougat）        |
-| abi     | `arm64-v8a`、`armeabi-v7a`     |
-| flavor  | `leanback`（電視版）、`mobile`（手機版） |
-
+```text
+http://iptv.373720560.xyz/qwer1234
 ```
+
+## 项目信息
+
+| 项目 | 内容 |
+| --- | --- |
+| 包名 | `com.fongmi.android.tv` |
+| 版本 | `5.4.1` |
+| 编译 SDK | API 37 |
+| 目标 SDK | API 28 |
+| 标准版最低系统 | Android 7.0（API 24） |
+| 老电视兼容版 | Android 6.0（API 23） |
+| CPU 架构 | `arm64-v8a`、`armeabi-v7a` |
+| 界面版本 | `leanback`、`mobile` |
+
+## 版本选择
+
+### 界面
+
+- `leanback`：电视、电视盒子，适合遥控器操作。
+- `mobile`：手机和平板，适合触摸操作。
+
+### CPU 架构
+
+- `arm64-v8a`：大多数较新的 64 位设备。
+- `armeabi-v7a`：32 位设备及部分只提供 32 位运行环境的老电视。
+
+CPU 是 64 位不代表系统一定支持 64 位应用。部分老电视应优先尝试 `armeabi-v7a`。
+
+### 老电视兼容包
+
+Android 6.0 电视可使用：
+
+```text
+Release/apk/leanback-armeabi_v7a-android6-debug.apk
+```
+
+该版本具有以下特点：
+
+- 最低支持 Android 6.0（API 23）。
+- 使用 `armeabi-v7a` 架构。
+- 同时包含 v1 和 v2 APK 签名。
+- 不包含 Chaquopy Python 引擎，因此 Python 类型的点播源不可用。
+- Java、CSP、QuickJS、普通 HTTP/HLS 点播与直播不受影响。
+
+Android 5.x 及更低版本暂不支持。
+
+## 配置行为
+
+### 点播
+
+点播配置 URL 非空时，首页会自动出现“点播”入口。删除点播配置后，该入口自动隐藏。
+
+配置支持 `sites`、`parses`、`lives`、`doh`、`proxy`、`hosts`、`ads` 等字段。
+
+### 直播
+
+支持常见的 JSON、M3U 和 TXT 直播源，包含频道分组、EPG、收藏等功能。
+
+### 启动进入直播
+
+路径：
+
+```text
+设置 -> 启动时进入直播
+```
+
+状态为“开”时，配置加载完成后会自动进入直播；状态为“关”时停留在首页。
+
+## 本地构建
+
+### 环境要求
+
+- macOS、Linux 或 Windows
+- JDK 21
+- Android SDK Platform 37
+- Android Build Tools
+
+在项目根目录创建 `local.properties`：
+
+```properties
+sdk.dir=/你的/Android/Sdk/路径
+```
+
+项目中的 `gradlew` 可能没有执行权限，可直接使用 `bash gradlew`。
+
+### 构建调试包
+
+电视 ARM64：
+
+```bash
+bash gradlew assembleLeanbackArm64_v8aDebug --no-build-cache
+```
+
+电视 32 位：
+
+```bash
+bash gradlew assembleLeanbackArmeabi_v7aDebug --no-build-cache
+```
+
+手机 ARM64：
+
+```bash
+bash gradlew assembleMobileArm64_v8aDebug --no-build-cache
+```
+
+手机 32 位：
+
+```bash
+bash gradlew assembleMobileArmeabi_v7aDebug --no-build-cache
+```
+
+### 构建 Android 6 老电视包
+
+```bash
+bash gradlew assembleLeanbackArmeabi_v7aDebug \
+  -Plegacy=true \
+  --no-build-cache
+```
+
+输出目录：
+
+```text
+app/build/outputs/apk/
+```
+
+### 构建 Release 包
+
+```bash
+bash gradlew assembleLeanbackArm64_v8aRelease --no-build-cache
+bash gradlew assembleLeanbackArmeabi_v7aRelease --no-build-cache
+```
+
+Release 构建完成后，APK 会复制到：
+
+```text
+Release/apk/
+```
+
+如果 `local.properties` 没有提供正式签名信息，Release 包会使用调试签名。
+
+正式签名配置示例：
+
+```properties
+storeFile=/绝对路径/release.jks
+keyAlias=你的别名
+storePassword=你的密码
+```
+
+## ADB 安装
+
+查看设备：
+
+```bash
+adb devices
+```
+
+覆盖安装并保留数据：
+
+```bash
+adb install -r 你的安装包.apk
+```
+
+如果提示签名不一致，需要先卸载旧版本：
+
+```bash
+adb uninstall com.fongmi.android.tv
+adb install 你的安装包.apk
+```
+
+卸载会清除应用配置和观看记录。
+
+## 常见问题
+
+### 安装包无法解析
+
+常见原因：
+
+1. 电视系统低于 APK 的最低 Android 版本。
+2. APK 架构与电视运行环境不一致。
+3. 老系统不支持仅使用 v2 签名的 APK。
+4. 下载或复制过程中 APK 文件损坏。
+
+Android 6 老电视优先使用老电视兼容包。
+
+### 提示应用未安装
+
+通常是已安装版本与新 APK 的签名不同。卸载旧版本后重新安装。
+
+### 配置了点播但首页没有入口
+
+确认地址填写在“点播配置”而不是“直播配置”。配置保存后，首页会自动刷新并显示“点播”。
+
+### 设置页崩溃
+
+本定制版已经移除存在兼容问题的 `MaterialSwitch`，改为与“无痕模式”一致的文字状态显示。
+
+## 目录结构
+
+```text
 TV/
-├── app/            主應用程式（含兩套 UI Flavor）
-├── catvod/         爬蟲抽象層（Spider 介面、OkHttp 網路棧）
-├── quickjs/        QuickJS JavaScript 引擎
-├── chaquo/         Chaquopy Python 引擎
+├── app/                 主应用
+│   └── src/
+│       ├── main/        公共业务逻辑
+│       ├── leanback/    电视界面
+│       ├── mobile/      手机界面
+│       └── legacy/      Android 6 兼容代码
+├── catvod/              Spider 与网络基础模块
+├── chaquo/              Python 引擎
+├── quickjs/             JavaScript 引擎
+├── docs/                配置及接口文档
+└── Release/apk/         Release 和兼容 APK
 ```
 
-`app/src/main/` 為兩個版本共用的業務邏輯，`app/src/leanback/` 與 `app/src/mobile/` 各自實作對應 UI。
+## 相关文档
 
----
+| 文档 | 内容 |
+| --- | --- |
+| [CONFIG.md](docs/CONFIG.md) | 点播及直播配置格式 |
+| [LIVE.md](docs/LIVE.md) | 直播源格式 |
+| [SPIDER.md](docs/SPIDER.md) | Spider 接口 |
+| [LOCAL.md](docs/LOCAL.md) | 本地 HTTP API |
 
-## 播放器
+## 说明
 
-- **核心**：ExoPlayer（Media3）+ FFmpeg 軟解，硬解 / 軟解自動降級切換
-- **渲染**：SurfaceView / TextureView
-- **DRM**：Widevine、PlayReady、ClearKey，支援 `#KODIPROP` 宣告
-- **彈幕**：DanmakuFlameMaster，與播放時間軸精確同步，支援遠端推送
-- **字幕**：SRT / SSA / ASS 外掛字幕、系統 CaptioningManager、遠端即時注入
-- **其他**：倍速、多縮放比例、畫中畫（PiP）、背景音訊、片頭 / 片尾自動跳過
-
----
-
-## 點播功能
-
-- 多站點分類瀏覽，Filter 篩選（年份 / 地區 / 類型等）
-- 多站點**並行搜尋**，關鍵字自動繁轉簡提升相容性
-- 播放失敗自動換源：解析器 → 線路 → 搜尋其他站 → 下一站點
-- 觀看記錄（保留 60 天）、收藏、無痕模式
-- 電視版使用遙控器操作；手機版支援手勢（亮度 / 音量 / 進度）、上下滑切集、螢幕旋轉與鎖定
-
----
-
-## 直播功能
-
-- 支援 M3U、TXT（`#genre#` 分組）、JSON 三種直播源格式
-- **EPG**：XMLTV 格式（支援 `.gz`），每 6 小時自動刷新
-- **追看 / 時移**：`append`、`pltv` 等多種類型
-- 頻道收藏、隱藏分組密碼保護
-- 特殊引擎：TVBus、ForceTech
-
----
-
-## 爬蟲引擎
-
-支援三種語言撰寫爬蟲：
-
-- Java JAR（DexClassLoader）
-- JavaScript（QuickJS）
-- Python（Chaquopy）
-
-透過 `api` 欄位指定爬蟲，`ext` 欄位傳入初始化參數。完整 API 規格見 [SPIDER.md](docs/SPIDER.md)。
-
----
-
-## 網路功能
-
-- **DoH**：DNS over HTTPS，支援 Bootstrap IP
-- **代理**：HTTP / HTTPS / SOCKS4 / SOCKS5，依 host 正則規則動態選擇
-- **Hosts**：DNS 解析覆蓋，支援萬用字元 `*`
-- **CORS 注入**：依 host 規則在回應中注入自訂標頭
-- **廣告攔截**：`ads` 黑名單，符合域名直接攔截
-- **WebView 嗅探**：Sniffer 以 regex 攔截媒體 URL；支援 UA 偽裝
-
----
-
-## DLNA 投放
-
-- **DMC（投放端）**：手機版，掃描區域網路 DLNA 設備並投放媒體
-- **DMR（被投放端）**：電視版，作為 DLNA Renderer 接收其他設備投放
-
-使用 Cling 2.1.1（UPnP），支援 play / pause / stop / seek 控制。
-
----
-
-## 遠端控制
-
-應用啟動後綁定本地 HTTP 伺服器（NanoHTTPD），埠號從 **9978** 起自動偵測至 **9998**，可用於播放控制、推送字幕 / 彈幕、多裝置同步等。完整端點說明見 [LOCAL.md](docs/LOCAL.md)。
-
----
-
-## 配置說明
-
-Vod 配置為應用主要入口，透過 URL 或本地路徑載入，頂層欄位定義：
-
-- 點播站點（`sites`）、解析規則（`parses`）
-- 直播來源（`lives`）
-- 網路設定（`doh`、`proxy`、`hosts`、`ads`）
-
-Live 配置可內嵌或獨立存放。完整欄位說明見 [CONFIG.md](docs/CONFIG.md)。
-
----
-
-## 延伸閱讀
-
-| 文件                          | 說明                   |
-|-----------------------------|----------------------|
-| [CONFIG.md](docs/CONFIG.md) | Vod / Live 完整配置欄位說明  |
-| [SPIDER.md](docs/SPIDER.md) | Spider 所有方法規格與回傳格式   |
-| [LOCAL.md](docs/LOCAL.md)   | 本地 HTTP API 所有端點完整說明 |
-| [LIVE.md](docs/LIVE.md)     | 直播來源格式完整說明           |
+本项目仅提供播放器及配置加载能力。请确保使用的内容源具有合法授权，并遵守所在地区的法律法规。
